@@ -263,7 +263,10 @@ class ModClient:
             except ValueError:
                 detail = resp.text
             raise ModError(f"{method} {path} -> {resp.status_code}: {detail}")
-        return resp.json()
+        try:
+            return resp.json()
+        except ValueError:
+            raise ModError(f"{method} {path} returned non-JSON body: {resp.text[:200]!r}")
 
 
 # ============================================================
