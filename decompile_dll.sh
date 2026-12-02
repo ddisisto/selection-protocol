@@ -5,7 +5,8 @@
 set -e
 
 # Add dotnet tools to PATH if not already there
-export PATH="$PATH:$HOME/.dotnet/tools"
+export DOTNET_ROOT="${DOTNET_ROOT:-$HOME/.dotnet}"
+export PATH="$PATH:$HOME/.dotnet:$HOME/.dotnet/tools"
 
 GAME_DIR="$HOME/.steam/steam/steamapps/common/The Bibites"
 DLL_PATH="$GAME_DIR/The Bibites_Data/Managed/BibitesAssembly.dll"
