@@ -7,27 +7,28 @@
 ## Quick Orientation
 
 **What is this?**
-Twitch streaming experiment where chat votes K/L/X (Kill/Lay/Extend) on organisms in [The Bibites](https://thebibites.com). First L voter claims lineage naming rights. Democracy meets evolution meets competitive dynasty building.
+Twitch streaming experiment on [The Bibites](https://thebibites.com). Originally: chat votes K/L/X (Kill/Lay/Extend) on organisms, first L voter names the lineage. Now moving toward a perpetual, watchable-on-auto simulation (seasonal Red Death, twin worlds) with a species tree as control surface and chat as perturbation - see ROADMAP.
 
 **Current State:**
 @README.md
 
+**Direction, phases, decisions:**
+@ROADMAP.md
+
 ---
 
-## Issue-Driven Workflow
+## Roadmap-Driven Workflow
 
-**All work starts with an issue. All commits reference an issue.**
+**Work starts from a ROADMAP item. Issues are for bugs and discrete units only.**
 
-See @CONTRIBUTING.md for full workflow standards:
-- Issue creation principles (explanatory over prescriptive, scope boundaries)
-- Commit format (minimal, traceable)
-- Session flow (issue → implement → close)
+See @CONTRIBUTING.md for full workflow standards.
 
 **Quick reference:**
-- Point at single issue to start session
-- Issue scope = session scope
-- Block early and often - create dependency chains
-- Commits: `Title (#N)` + optional context + `Closes #N`
+- Point at one roadmap item (or issue) to start a session; that is the session scope
+- Tick the item in the commit that completes it
+- New decisions, open questions, known issues → ROADMAP.md
+- Commits: brief title, optional context; `(#N)` / `Closes #N` only when an issue exists
+- Push at session end
 
 ---
 
@@ -69,14 +70,12 @@ See @CONTRIBUTING.md for full workflow standards:
 
 **3. Commit Messages (Minimal & Traceable)**
 ```
-Brief description of change (#N)
+Brief description of change
 
 [Optional 1-2 sentence context if title unclear]
-
-Closes #N (if this commit completes the issue)
 ```
 
-**Rationale:** Code details belong in code, discussion in issues, commits link the two.
+**Rationale:** Code details belong in code, reasoning in ROADMAP.md (or issues), commits link the two.
 
 See @CONTRIBUTING.md for full commit standards and examples.
 
@@ -91,7 +90,7 @@ See @CONTRIBUTING.md for full commit standards and examples.
 - See [docs/AGENT_WORKFLOW.md](docs/AGENT_WORKFLOW.md) for full pattern
 - Main session coordinates, agents execute implementation
 - Use when: 3+ files, clear scope, context budget >60%
-- Don't use when: trivial task, fuzzy exploration, `needs-discussion` active
+- Don't use when: trivial task, fuzzy exploration, item still an Open Question
 
 ---
 
@@ -154,7 +153,13 @@ Twitch Chat → EventSub Bot → SocketIO → Flask Server → Vote Manager
 
 ### Starting the System
 ```bash
-# Terminal 1: Server (requires game running first for window discovery)
+# Game with BepInEx (or Steam launch options: ./run_bepinex.sh %command%)
+cd ~/.local/share/Steam/steamapps/common/The\ Bibites && SteamAppId=2736860 ./run_bepinex.sh
+
+# Mod (rebuild + deploy; .NET SDK at ~/.dotnet)
+./build_mod.sh
+
+# Terminal 1: Server (requires game + mod running)
 source .venv/bin/activate
 python -m src.server
 # → http://localhost:5000
@@ -168,7 +173,8 @@ python -m src.twitch_bot          # daemon
 - **Templates:** `src/templates/*.html`
 - **Static assets:** `src/static/*.{js,css}`
 - **Docs:** `docs/*.md`
-- **Issues:** Track via `gh issue list` or GitHub web
+- **Roadmap:** `ROADMAP.md` (direction); `gh issue list` (bugs)
+- **Saves:** `~/.config/unity3d/The Bibites/The Bibites/Savefiles/`
 
 ---
 
@@ -178,15 +184,17 @@ python -m src.twitch_bot          # daemon
 - Start with simplest working solution, refactor when duplication obvious
 - Test manually before abstracting
 - TodoWrite for complex tasks, parallel tool use for efficiency
-- Minimal commit messages linked to issues (reasoning in issues, not commits)
-- Document decisions when made (issues, not commit bodies)
+- Minimal commit messages (reasoning in ROADMAP or issues, not commits)
+- Document decisions when made (ROADMAP Decisions, not commit bodies)
+- Keep the mod thin: game primitives only, logic in Python (game rewrite coming)
 - Fail-fast validation > silent fallbacks
 
 **Avoid:**
 - Premature abstraction
 - Hardcoded fallback values
 - Client-side state (server-authoritative)
-- Scope creep (create separate issues)
+- Scope creep (add a roadmap item instead)
+- Unpushed work (push every session)
 - Cooldowns in admin panel
 - Emojis (unless requested)
 

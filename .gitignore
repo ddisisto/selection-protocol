@@ -29,3 +29,6 @@ config.local.yaml
 .env
 .twitch_token
 *.tokens.json
+
+# Local data (large / third-party)
+Finale_Archive.zip

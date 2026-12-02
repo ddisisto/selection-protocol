@@ -10,6 +10,8 @@
 
 Twitch chat controls evolution.
 
+> **Direction is shifting:** toward a perpetual, watchable-on-auto simulation with chat as perturbation. See [ROADMAP.md](ROADMAP.md).
+
 The stream runs [The Bibites](https://thebibites.com) - an artificial life simulation where organisms evolve, compete, and reproduce. Chat votes to kill or force reproduction on whatever organism is currently on screen.
 
 But here's the hook: **whoever votes to reproduce first gets to name the lineage**. Their username tags the parent and inherits to all descendants through the game's genetics system.
@@ -99,6 +101,10 @@ Twitch Chat → EventSub Bot → SocketIO → Flask Server → Vote Manager
 git clone <repo-url>
 cd selection-protocol
 
+# Install BepInEx 5 (linux_x64, Mono) into the game dir; set executable_name
+# in run_bepinex.sh to "The Bibites.x86_64". Steam launch options:
+#   ./run_bepinex.sh %command%
+
 # Install ILSpy (one-time, for exploring game code)
 dotnet tool install -g ilspycmd
 
@@ -127,7 +133,7 @@ pip install -r requirements.txt
 # Run server (requires game + mod running)
 python -m src.server
 # → http://localhost:5000
-# → Admin panel: http://localhost:5000/admin
+# → Admin panel: http://localhost:5000/
 # → Overlay (OBS source): http://localhost:5000/overlay
 ```
 
@@ -158,12 +164,14 @@ python -m src.twitch_bot          # daemon mode (runs forever)
 
 ### Workflow
 
-All work starts with an issue. All commits reference an issue.
+Work starts from a roadmap item. Issues are for bugs and discrete units.
+
+See [ROADMAP.md](ROADMAP.md) for direction, phases and decisions.
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for:
-- Issue creation principles (explanatory over prescriptive, scope boundaries)
+- Roadmap usage, when to use issues
 - Commit format (minimal, traceable)
-- Session flow (issue → implement → close)
+- Session flow
 
 See [CLAUDE.md](CLAUDE.md) for:
 - Project methodology (fail-fast, DRY, clean code)

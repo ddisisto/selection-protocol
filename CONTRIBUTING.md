@@ -4,178 +4,87 @@
 
 ---
 
-## Issue-Driven Development
+## Roadmap-Driven Development
 
-All work starts with an issue. No commits without an issue reference.
+Direction lives in [ROADMAP.md](ROADMAP.md): phases, open questions, decisions with reasoning, known issues. It is versioned with the code and loaded into session context.
 
-### Core Principles
+### The Roadmap
 
-**Explanatory Over Prescriptive**
-- Focus on WHY (problem, root cause) not HOW (implementation)
-- Success criteria over recipes
-- Reasoning chain over solution details
+- **Phases** hold checklists of work items. Tick items in the same commit that completes them.
+- **Open Questions** - unresolved design choices. Resolve by moving the answer to Decisions.
+- **Decisions** - dated, one line of reasoning each. Never silently reverse one; add a new row.
+- **Known Issues** - small defects not worth an issue.
+- **Reference** - verified facts about the game, tooling and data formats.
 
-**Scope Boundaries Are Sacred**
-- State what's in/out explicitly
-- Link dependencies and related issues
-- Never work around missing scope - create dependency issue instead
+Explanatory over prescriptive: state the problem and success criteria, not the recipe.
 
-**Block Early, Block Often**
-- Missing dependency → Create issue, label `blocked`, link it
-- Under-specified → Label `needs-discussion`
-- Needs refactor → Create refactor issue first, don't work around
+### When to Use Issues
 
-**Use Labels as System Feedback**
-- Can't label it `ready`? Make the blocker explicit
+Issues are for:
+- **Bugs** worth tracking beyond a Known Issues line
+- **Discrete units** that warrant their own record (a PR, an external contract change, something another person may pick up)
 
-### Issue Template
+Not for: design discussion, phase planning, polish backlogs. Those belong in the roadmap.
 
-Adapt as needed - minimal is fine for simple fixes:
+### Scope
 
-```markdown
-## Problem
-[What's broken/missing and why it matters]
-
-## Scope
-**In:** [What this delivers]
-**Out:** [What this doesn't - link related issues]
-
-## Approach (if known)
-[High-level strategy + reasoning, or "needs discussion"]
-
-## Dependencies
-- Blocks: #X
-- Blocked by: #Y
-- Related: #Z
-```
-
-### Labels
-
-- `needs-discussion` - Under-specified, needs breakdown
-- `blocked` - Waiting on dependency (link it)
-- `ready` - Can be implemented
-- `deferred` - Good idea, wrong time
-
-### Anti-Patterns
-
-❌ "Add time.sleep(0.2) after all clicks" (prescriptive implementation)
-✅ "Improve game automation reliability" (problem statement)
-
-❌ "While we're here, also refactor X" (scope creep)
-✅ "Fix Y. Created #A for X refactor." (separate concerns)
-
-❌ "We need to do X" (missing reasoning)
-✅ "Problem Y because Z. X solves Y by addressing Z." (reasoning chain)
-
-**Remember:** Issues are discussion artifacts, not task lists. Start rough, refine through comments. Block early - the issue system is feedback.
+- Session scope = one roadmap item (or one issue)
+- Scope creep → add a roadmap item, don't do it now
+- Missing dependency → add it as an item ahead of the blocked one, or an Open Question
 
 ---
 
 ## Commit Standards
 
-**All commits must reference an issue number.**
-
 ### Format
 
 ```
-Brief description of change (#N)
+Brief description of change
 
 [Optional 1-2 sentence context if title unclear]
 
-Closes #N (if this commit completes the issue)
+[Closes #N - only if an issue exists]
 ```
+
+Reference an issue `(#N)` in the title when one exists. Otherwise the title alone, plus the roadmap tick in the diff, is the trace.
 
 ### Examples
 
-**Single commit (minimal):**
 ```
-Fix OAuth token refresh on 401 errors (#14)
+Add /load endpoint via SaveController.LoadWorld
+```
+```
+Drive redDeathFill seasonally from server
 
-Closes #14
+Replaces the scenario's one-way settingsChangers ramps.
 ```
+```
+Fix pause routes in mod_client (#52)
 
-**Single commit (with context):**
-```
-Add refresh retry logic to _send_chat_message (#14)
-
-Bot was losing send permissions after token expiry. Retry with refreshed token on 401.
-
-Closes #14
-```
-
-**Multi-commit sequence:**
-```
-Add refresh_access_token import (#14)
-```
-```
-Implement 401 retry with token refresh (#14)
-```
-```
-Complete OAuth refresh implementation (#14)
-
-Closes #14
-```
-
-**Ad-hoc trivial fix:**
-```
-Fix typo in README (#16)
-
-Closes #16
+Closes #52
 ```
 
 ### Rationale
 
-**Code details belong in the code** (implementation)
-**Discussion belongs in issues** (reasoning, alternatives, trade-offs)
-**Commits link the two** (traceability)
+- **Code details belong in code**
+- **Reasoning belongs in the roadmap** (Decisions) or issues
+- **Commits link the two**
 
-No code snippets, line numbers, or verbose implementation details in commit messages. If it's important, put it in:
-- Issue comments (for discussion/decisions)
-- Code comments (for implementation notes)
-- Commit title + issue link (for traceability)
+No code snippets, line numbers or verbose implementation detail in commit messages.
 
-### Multi-Commit Workflow
+### Push
 
-When an issue requires multiple commits:
-- **Early commits:** Reference issue `(#N)` but don't close
-- **Final commit:** Add `Closes #N` to auto-close issue
-
-### Ad-Hoc Issues
-
-For trivial fixes, create minimal issue on-the-fly:
-
-```bash
-# Create issue
-gh issue create --title "Fix typo in README" --body "Spotted in Quick Start" --label bug
-# Returns #16
-
-# Commit with reference
-git commit -m "Fix typo in README (#16)"
-
-# Close immediately
-gh issue close 16
-```
+Push at the end of every session. Unpushed work has been lost before (see ROADMAP Known Issues).
 
 ---
 
 ## Session Flow
 
-1. **Start:** `gh issue list` - See what's available
-2. **Point at issue:** Choose one (any state: `needs-discussion`, `blocked`, `ready`)
-3. **Assess state:**
-   - `needs-discussion` → Refine, break down, spec
-   - `blocked` → Work on blocker or create new dependency
-   - `ready` → Implement
-4. **Work:** Make changes, commit with issue reference
-5. **Update:** Link commits in issue, close when complete
-
-**Issue scope = session scope.** Scope creep? Create new issue.
-
----
-
-## Code Standards
-
-(Future: style guide, testing patterns, etc.)
+1. **Start:** read ROADMAP.md - current phase, unchecked items, open questions
+2. **Pick:** one item or one question
+3. **Work:** implement, test manually, commit (ticking the item)
+4. **Update:** new decisions, questions, known issues → ROADMAP.md
+5. **Push**
 
 ---
 
