@@ -26,6 +26,11 @@ class ModUnavailableError(ModError):
     pass
 
 
+class ModTimeoutError(ModError):
+    """Mod or game did not respond in time (e.g. main thread stalled by an autosave). Transient."""
+    pass
+
+
 class ActionValidationError(ModError):
     """Action cannot be executed (e.g., target can't lay)."""
     pass
@@ -246,8 +251,12 @@ class ModClient:
         try:
             resp = requests.request(method, f'{self.base_url}{path}',
                                     timeout=timeout or self.timeout, **kwargs)
+        except requests.Timeout as e:
+            raise ModTimeoutError(f"{method} {path} timed out: {e}")
         except requests.RequestException as e:
             raise ModError(f"{method} {path} failed: {e}")
+        if resp.status_code == 504:
+            raise ModTimeoutError(f"{method} {path} -> 504: {resp.text}")
         if not resp.ok:
             try:
                 detail = resp.json().get('error', resp.text)

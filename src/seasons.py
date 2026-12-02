@@ -22,7 +22,7 @@ import time
 from dataclasses import dataclass, asdict
 from pathlib import Path
 
-from src.mod_client import ModClient, ModError
+from src.mod_client import ModClient, ModError, ModTimeoutError
 
 FILL_KEY = 'redDeathFill'
 
@@ -104,7 +104,22 @@ def check_preconditions(mod: ModClient, clear_changers: bool) -> None:
         raise RuntimeError("enableRedDeath is off in this scenario")
 
 
-def run(mod: ModClient, season: Season, interval: float, log_path: Path) -> None:
+def tick(mod: ModClient, season: Season) -> dict:
+    """One update: read state, set fill. Returns the log record (None if not in a sim)."""
+    state = mod.world_state()
+    if state['scene'] != 'Simulation':
+        print(f"Scene is {state['scene']}; waiting")
+        wait_for_sim(mod)
+        return None
+    phase, fill = season.at(state['simulated_time'])
+    mod.set_setting(FILL_KEY, round(fill, 6))
+    return {
+        'wall': time.time(), 'sim': state['simulated_time'], 'phase': phase, 'fill': fill,
+        'safe_radius': state['safe_radius'], 'bibites': state['bibites'], 'eggs': state['eggs'],
+    }
+
+
+def run(mod: ModClient, season: Season, interval: float, max_stall: float, log_path: Path) -> None:
     print(f"Season period {season.period:.0f} sim-s "
           f"(creep {season.creep:.0f}, hold {season.hold:.0f}, retreat {season.retreat:.0f}, rest {season.rest:.0f}); "
           f"fill {season.open_fill} <-> {season.closed_fill}")
@@ -112,24 +127,31 @@ def run(mod: ModClient, season: Season, interval: float, log_path: Path) -> None
     last_phase = None
     with log_path.open('a') as log:
         log.write(json.dumps({'event': 'start', 'season': asdict(season), 'wall': time.time()}) + '\n')
+        stalled_since = None
         while True:
-            state = mod.world_state()
-            if state['scene'] != 'Simulation':
-                print(f"Scene is {state['scene']}; waiting")
-                wait_for_sim(mod)
+            try:
+                record = tick(mod, season)
+            except ModTimeoutError as e:
+                # Game main thread stalls briefly (autosave, heavy frames); tolerate, bounded
+                stalled_since = stalled_since or time.monotonic()
+                stalled = time.monotonic() - stalled_since
+                if stalled > max_stall:
+                    raise ModError(f"Game unresponsive for {stalled:.0f}s (> --max-stall): {e}")
+                print(f"Stall ({stalled:.0f}s): {e}")
+                log.write(json.dumps({'event': 'stall', 'wall': time.time(), 'error': str(e)}) + '\n')
+                time.sleep(interval)
                 continue
-            phase, fill = season.at(state['simulated_time'])
-            mod.set_setting(FILL_KEY, round(fill, 6))
-            record = {
-                'wall': time.time(), 'sim': state['simulated_time'], 'phase': phase, 'fill': fill,
-                'safe_radius': state['safe_radius'], 'bibites': state['bibites'], 'eggs': state['eggs'],
-            }
+            if stalled_since is not None:
+                print(f"Recovered after {time.monotonic() - stalled_since:.0f}s stall")
+                stalled_since = None
+            if record is None:
+                continue
             log.write(json.dumps(record) + '\n')
             log.flush()
-            if phase != last_phase:
-                print(f"[sim {state['simulated_time']:8.0f}] {phase:8s} fill={fill:.3f} "
-                      f"bibites={state['bibites']} eggs={state['eggs']}")
-                last_phase = phase
+            if record['phase'] != last_phase:
+                print(f"[sim {record['sim']:8.0f}] {record['phase']:8s} fill={record['fill']:.3f} "
+                      f"bibites={record['bibites']} eggs={record['eggs']}")
+                last_phase = record['phase']
             time.sleep(interval)
 
 
@@ -143,6 +165,7 @@ def main():
     p.add_argument('--closed-fill', type=float, default=0.9)
     p.add_argument('--offset', type=float, default=0.0, help='sim seconds added before taking phase')
     p.add_argument('--interval', type=float, default=1.0, help='wall seconds between updates')
+    p.add_argument('--max-stall', type=float, default=120.0, help='wall seconds of game unresponsiveness tolerated')
     p.add_argument('--start-scenario', help='absolute path of scenario zip to start fresh first')
     p.add_argument('--clear-changers', action='store_true', help=f'remove changers driving {FILL_KEY}')
     p.add_argument('--log-dir', type=Path, default=Path('logs'))
@@ -160,7 +183,7 @@ def main():
     args.log_dir.mkdir(exist_ok=True)
     log_path = args.log_dir / f"seasons-{time.strftime('%Y%m%d-%H%M%S')}.jsonl"
     try:
-        run(mod, season, args.interval, log_path)
+        run(mod, season, args.interval, args.max_stall, log_path)
     except KeyboardInterrupt:
         print("Stopped")
     except ModError as e:
