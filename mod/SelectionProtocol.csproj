@@ -36,6 +36,18 @@
       <HintPath>$(HOME)/.steam/steam/steamapps/common/The Bibites/The Bibites_Data/Managed/UnityEngine.CoreModule.dll</HintPath>
       <Private>False</Private>
     </Reference>
+    <Reference Include="Newtonsoft.Json">
+      <HintPath>$(HOME)/.steam/steam/steamapps/common/The Bibites/The Bibites_Data/Managed/Newtonsoft.Json.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="System.IO.Compression">
+      <HintPath>$(HOME)/.steam/steam/steamapps/common/The Bibites/The Bibites_Data/Managed/System.IO.Compression.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="System.IO.Compression.FileSystem">
+      <HintPath>$(HOME)/.steam/steam/steamapps/common/The Bibites/The Bibites_Data/Managed/System.IO.Compression.FileSystem.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
     <Reference Include="Unity.TextMeshPro">
       <HintPath>$(HOME)/.steam/steam/steamapps/common/The Bibites/The Bibites_Data/Managed/Unity.TextMeshPro.dll</HintPath>
       <Private>False</Private>

@@ -12,13 +12,15 @@ namespace SelectionProtocol
         private readonly HttpListener _listener;
         private readonly int _port;
         private readonly ApiHandlers _handlers;
+        private readonly WorldApi _world;
         private Thread _listenerThread;
         private volatile bool _running;
 
-        public HttpApi(int port, ApiHandlers handlers)
+        public HttpApi(int port, ApiHandlers handlers, WorldApi world)
         {
             _port = port;
             _handlers = handlers;
+            _world = world;
             _listener = new HttpListener();
             _listener.Prefixes.Add($"http://localhost:{port}/");
         }
@@ -113,6 +115,9 @@ namespace SelectionProtocol
                 {
                     _handlers.HandleInfoPanel(request, response);
                 }
+                else if (TryRouteWorld(request, response))
+                {
+                }
                 else
                 {
                     _handlers.Handle404(response);
@@ -122,6 +127,24 @@ namespace SelectionProtocol
             {
                 Plugin.Logger.LogError($"Request handling error: {ex.Message}");
             }
+        }
+
+        private bool TryRouteWorld(HttpListenerRequest request, HttpListenerResponse response)
+        {
+            Func<HttpListenerRequest, Newtonsoft.Json.Linq.JToken> handler;
+            switch (request.HttpMethod + " " + request.Url.AbsolutePath)
+            {
+                case "GET /world/state": handler = _world.GetState; break;
+                case "GET /settings": handler = _world.GetSettings; break;
+                case "POST /settings": handler = _world.SetSetting; break;
+                case "POST /settings/changers/clear": handler = _world.ClearChangers; break;
+                case "POST /world/save": handler = _world.Save; break;
+                case "POST /world/load": handler = _world.Load; break;
+                case "POST /scenario/start": handler = _world.StartScenario; break;
+                default: return false;
+            }
+            WorldApi.Respond(response, () => handler(request));
+            return true;
         }
     }
 }

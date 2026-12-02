@@ -30,7 +30,7 @@ namespace SelectionProtocol
             // Wire dependencies: GameController -> ApiHandlers -> HttpApi
             _gameController = new GameController(EnqueueCommand);
             _apiHandlers = new ApiHandlers(_gameController);
-            _httpApi = new HttpApi(5001, _apiHandlers);
+            _httpApi = new HttpApi(5001, _apiHandlers, new WorldApi(EnqueueCommand));
 
             _httpApi.Start();
             Logger.LogInfo("HTTP API started on http://localhost:5001");
