@@ -166,29 +166,41 @@ class ModClient:
     # ============================================================
 
     def get_pause_state(self) -> bool:
-        """
-        Get current pause state.
-
-        Returns:
-            True if paused, False if running
-
-        Raises:
-            ModError: If request fails
-        """
-        resp = self._get('/world/pause')
-        return resp['paused']
+        """True if paused, False if running."""
+        return self._get('/game/pause')['paused']
 
     def set_pause_state(self, paused: bool) -> None:
-        """
-        Set pause state.
+        """Set pause state (mod exposes toggle only)."""
+        if self.get_pause_state() != paused:
+            self._post('/game/pause')
 
-        Args:
-            paused: True to pause, False to unpause
+    def world_state(self) -> dict:
+        """Scene, sim time, counts, safe_radius, active settings changers."""
+        return self._get('/world/state')
 
-        Raises:
-            ModError: If request fails
-        """
-        self._post('/world/pause', {'paused': paused})
+    def get_settings(self, *keys: str) -> dict:
+        """Describe settings by key: {key: {type, value, min, max, animated}}."""
+        return self._get('/settings', params={'keys': ','.join(keys)})
+
+    def set_setting(self, key: str, value) -> dict:
+        """Set a bool or numeric setting. Mod rejects out-of-range, wrong type, animated."""
+        return self._post('/settings', {'key': key, 'value': value})
+
+    def clear_settings_changers(self) -> int:
+        """Remove all scenario timed ramps. Returns count removed."""
+        return self._post('/settings/changers/clear')['cleared']
+
+    def save_world(self, path: str) -> dict:
+        """Save to absolute .zip path; blocks until written."""
+        return self._post('/world/save', {'path': path}, timeout=130)
+
+    def load_world(self, path: str) -> None:
+        """Load save (scene reload; returns before load completes)."""
+        self._post('/world/load', {'path': path})
+
+    def start_scenario(self, path: str) -> None:
+        """Fresh start from a scenario zip (returns before scene loads)."""
+        self._post('/scenario/start', {'path': path})
 
     def zoom(self, direction: str) -> None:
         """
@@ -222,50 +234,27 @@ class ModClient:
     # HTTP HELPERS (private)
     # ============================================================
 
-    def _get(self, path: str) -> dict:
-        """
-        GET request, return JSON.
+    def _get(self, path: str, params: dict = None) -> dict:
+        return self._request('GET', path, params=params)
 
-        Args:
-            path: API endpoint path
+    def _post(self, path: str, data: dict = None, timeout: float = None) -> dict:
+        # Mod's HttpListener rejects body-less POSTs (411); always send a body
+        return self._request('POST', path, json=data if data is not None else {}, timeout=timeout)
 
-        Returns:
-            Parsed JSON response
-
-        Raises:
-            ModError: If request fails
-        """
+    def _request(self, method: str, path: str, timeout: float = None, **kwargs) -> dict:
+        """Request, return JSON. Raises ModError carrying the mod's error message."""
         try:
-            resp = requests.get(f'{self.base_url}{path}', timeout=self.timeout)
-            resp.raise_for_status()
-            return resp.json()
+            resp = requests.request(method, f'{self.base_url}{path}',
+                                    timeout=timeout or self.timeout, **kwargs)
         except requests.RequestException as e:
-            raise ModError(f"GET {path} failed: {e}")
-
-    def _post(self, path: str, data: dict = None) -> dict:
-        """
-        POST request, return JSON.
-
-        Args:
-            path: API endpoint path
-            data: Optional JSON payload
-
-        Returns:
-            Parsed JSON response
-
-        Raises:
-            ModError: If request fails
-        """
-        try:
-            resp = requests.post(
-                f'{self.base_url}{path}',
-                json=data,
-                timeout=self.timeout
-            )
-            resp.raise_for_status()
-            return resp.json()
-        except requests.RequestException as e:
-            raise ModError(f"POST {path} failed: {e}")
+            raise ModError(f"{method} {path} failed: {e}")
+        if not resp.ok:
+            try:
+                detail = resp.json().get('error', resp.text)
+            except ValueError:
+                detail = resp.text
+            raise ModError(f"{method} {path} -> {resp.status_code}: {detail}")
+        return resp.json()
 
 
 # ============================================================

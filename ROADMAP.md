@@ -42,9 +42,10 @@ Two pieces, each useful alone:
 
 Goal: the tournament map running perpetually, watchable for an hour unattended.
 
-- [ ] `/load` (and `/save`) endpoints via `SaveController.Instance.LoadWorld(path)`
-- [ ] Settings endpoint: read/write `ScenarioSettings.Instance` values at runtime (generic primitive, not per-setting)
-- [ ] Seasonal Red Death: Python drives `redDeathFill` through a cycle (slow creep → hold at minimum → retreat). Replaces the scenario's one-way `settingsChangers` ramps. Period and shape tunable.
+- [x] World primitives in mod (`mod/WorldApi.cs`): `/world/state`, `/world/save`, `/world/load`, `/scenario/start` (fresh start, templates spawn as defined)
+- [x] Settings endpoint: `GET/POST /settings` by key via the game's own `SettingsReferenceParser` (scenario, independent and `Zone(id).x` keys); rejects out-of-range rather than clamping. `/settings/changers/clear`.
+- [x] Seasonal Red Death driver (`src/seasons.py`): creep → hold → retreat → rest, keyed to sim time mod period (survives restarts, speed-independent); interpolates on radius; logs JSONL to `logs/`
+- [ ] Tune season: watch accelerated runs, settle shape and timings (see Open Questions)
 - [ ] Verify rebound is fertility-bound: pellets do not spawn beyond `safeRadius`; confirm regrowth after retreat comes from zone fertility, not stored biomass. Adjust start conditions if the map pre-loads biomass.
 - [ ] Default camera: fit the safe zone, shrinking with the Red Death (upper bound). Zoom-to-bibite comes later.
 - [ ] Data capture: periodic snapshots (save files) and/or an event stream (births, deaths, speciation) sufficient to build the tree.
@@ -104,6 +105,7 @@ Goal: the tournament map running perpetually, watchable for an hour unattended.
 | 2026-12-02 | Roadmap over issues for direction | Solo + Claude workflow; 51 issues were mostly discussion and polish, and didn't protect against unpushed work |
 | 2026-12-02 | Twin worlds as two processes, conjunction via save merge | Render-one-at-a-time and compute saving come free; discrete, inspectable, fail-fast; saves double as tree data |
 | 2026-12-02 | Thin mod, logic in Python | Biome rewrite will break internal hooks |
+| 2026-12-02 | Seasons driven from Python at runtime, keyed to sim time | Scenario ramps don't load in this game version; per-world frequencies and viewer actions need runtime control anyway |
 | 2026-12-02 | Red reserved for Red Death | Matches tournament (`preventRedPheroProduction=true`); detection is a real selection pressure |
 
 ---
@@ -111,8 +113,8 @@ Goal: the tournament map running perpetually, watchable for an hour unattended.
 ## Known Issues
 
 - **Lost camera work:** #42, #47, #50, #51 closed citing commits `993c796`, `eba249b` (`DynamicCameraController.cs`, `Config.cs`) that were never pushed. Recover from another machine or treat as lost.
-- `src/mod_client.py` pause functions call `/world/pause`; the mod serves `/game/pause` (toggle only). Unused today.
-- Bare `curl -X POST` to the mod gets 411; send `-d ''`.
+- Bare `curl -X POST` to the mod gets 411; send `-d ''` (`mod_client` always sends a body).
+- Legacy handlers in `ApiHandlers.cs` duplicate the main-thread dispatch that `WorldApi.OnMain` centralises; migrate when next touched.
 
 ---
 
@@ -155,7 +157,8 @@ Zip of UTF-8-BOM JSON (Windows backslash paths, load fine on Linux):
 
 - `ManagementScripts.GameManager.StartGame(path)` - static, reloads Main scene (works from menu)
 - `SaveController.Instance.LoadWorld(path)` - in-place in a running sim; preferred for `/load`
-- `PauseAfterLoad` user setting applies
+- `/world/load` uses `GameManager.StartGame(path)` (full scene reload, same as the game's autosave-reload)
+- `PauseAfterLoad` user setting applies (turned off)
 
 ### Red Death
 
@@ -166,6 +169,7 @@ Zip of UTF-8-BOM JSON (Windows backslash paths, load fine on Linux):
 - `Zone.cs` stops spawning pellets beyond `safeRadius`
 - Tournament ramps: 0→0.66 (0-1800s), →0.858 (→7341s), →0.96 (→12345s), →0.99 (→18000s), →1.0 (→36000s)
 - All settings on `ScenarioSettings.Instance`, writable at runtime
+- **Ramps do not run in 0.6.3.1.** The tournament (0.6.2.1) used old-format `settingsChangers` (Linear, startTime/period). 0.6.3 replaced them with spline changers, and `SerializationHelper.DeserializeScenario` only loads changers from files >= 0.6.3.3 - above the game's own version. Loaded tournament saves keep their Red Death frozen at the saved fill (verified: 60 sim-s, no change). Hence the Python driver.
 
 ### Tournament Insights (from finale video)
 

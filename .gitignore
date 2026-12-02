@@ -32,3 +32,6 @@ config.local.yaml
 
 # Local data (large / third-party)
 Finale_Archive.zip
+
+# Runtime logs
+logs/
