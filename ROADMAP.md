@@ -46,6 +46,8 @@ Goal: the tournament map running perpetually, watchable for an hour unattended.
 - [x] Settings endpoint: `GET/POST /settings` by key via the game's own `SettingsReferenceParser` (scenario, independent and `Zone(id).x` keys); rejects out-of-range rather than clamping. `/settings/changers/clear`.
 - [x] Seasonal Red Death driver (`src/seasons.py`): creep → hold → retreat → rest, keyed to sim time mod period (survives restarts, speed-independent); interpolates on radius; logs JSONL to `logs/`
 - [ ] Tune season: watch accelerated runs, settle shape and timings (see Open Questions)
+  - Run 1 (2026-12-02; 600/120/120/360 sim-s, fill 0 <-> 0.92): pop 120 -> 976 at fill 0.6, -> ~650 by end of hold (-33%), then 777 -> 1732 during 6 min rest. Collapse to 0.92 is mild; the outer map is void, food is central. Sim slows to ~0.5x by ~1500 bibites.
+- [ ] `/world/state`: per-species counts, pellet count / biomass (needed to read a run and judge rebound source)
 - [ ] Verify rebound is fertility-bound: pellets do not spawn beyond `safeRadius`; confirm regrowth after retreat comes from zone fertility, not stored biomass. Adjust start conditions if the map pre-loads biomass.
 - [ ] Default camera: fit the safe zone, shrinking with the Red Death (upper bound). Zoom-to-bibite comes later.
 - [ ] Data capture: periodic snapshots (save files) and/or an event stream (births, deaths, speciation) sufficient to build the tree.
